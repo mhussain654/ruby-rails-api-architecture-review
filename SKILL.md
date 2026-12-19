@@ -1,0 +1,31 @@
+---
+name: ruby-rails-api-architecture-review
+description: Audit an entire Rails API or architecture plan for module design, authentication, authorization, infrastructure, bot controls, throttling, dependencies, and API contracts.
+argument-hint: "[repository, branch, or architecture plan]"
+---
+
+# Audit a Rails API architecture
+
+Review the system across application, infrastructure, data and operations. Accept a repository, branch, architecture plan or supplied configuration. Pin the revision and target environment where available. For a single change diff use ruby-rails-code-review. Use ruby-rails-api-architecture when asked to design a system.
+
+1. Read repo instructions and inventory exposed entry points, clients, data, tenant roles, modules, runtime infrastructure and service dependencies. Inspect routes, middleware, policies, config, Gemfile.lock, job and schema files, OpenAPI, IaC and CI. Map request and job flows. Separate repo configuration, observed environment evidence and external controls that require verification.
+2. Review the [audit matrix](#architecture-audit-matrix), prioritizing public boundaries, sensitive and expensive workflows, and tenant/data separation. Sample representative endpoints across domains and explicitly state scope and which systems or controls were unavailable. Trace front-door, origin, runtime, database and queue layers as a single path.
+3. Use static inspection, authorized redacted evidence and defensive checks with synthetic fixtures in safe environments. Do not scan, probe, replay traffic against, or attempt to bypass live systems. Do not require secret values. Validate evidence and compensating controls before calling a gap. Mark each important control as evidenced, gap, partial, unverified or not applicable, with its basis.
+4. Lead with prioritized findings. For each one include evidence, affected boundary and consequence, owner, smallest correction, safe acceptance check and rollout dependency. Add a concise topology, dependency matrix and coverage summary covering infrastructure, identity, abuse controls, application, data and operations. Say which blockers prevent launch or wider rollout. Leave the application and infrastructure read-only unless implementation is requested.
+
+# Architecture audit matrix
+
+| Layer | Evidence and questions |
+| --- | --- |
+| Edge and origin | Inspect public and internal routes, TLS termination, effective origin access, trusted proxies and forwarding-header configuration, WAF or equivalent, network segmentation, request sizes and timeouts. Check whether configured rules cover the actual public ingress. If using managed WAF, verify attachment, mode, monitoring and ownership. |
+| Authentication | Map browser, mobile, partner and machine authentication separately. Review token validation and lifecycle, session cookie flags, CSRF, recovery, revocation, admin MFA, scope and observability. Verify trusted identity reaches Rails from any gateway. Prefer provider and library configuration review over live challenges. |
+| Authorization and tenancy | Trace authentication through object, action and attribute permissions, scoped associations, nested routes, bulk/export/download actions and job rechecks. For RLS inspect real application and worker roles, connection reuse and missing-context denial, using safe test assertions with synthetic tenants. |
+| Bot abuse and throttling | Verify expensive and sensitive flows have effective bounds. Identify where rate rules execute, what keys they use, who can set identity inputs, shared counter semantics, multi-worker behavior, backpressure, response status, and failover. Check legitimate clients and false-positive monitoring. For API bots evaluate WAF and business-action quotas. For Fail2Ban verify host log source, real address and firewall enforcement where applicable. |
+| Modularity | Compare documented domains with actual imports, table writes, policy and route ownership. Check cycles and accidental dependencies through serializers, jobs and callbacks. Verify public interfaces, extension points and tests. Use configured package checks as evidence and inspect dynamic references separately. |
+| API and data | Review versioned contracts, explicit field exposure, errors, type stability, bounded pagination, consistent order, idempotency, query plans and safe migrations. Trace one high-value operation through controller, policy, service, database, job and serializer. |
+| Dependencies and CI | Inventory capabilities and the responsible built-in framework feature, gem, or infrastructure service. Inspect Gemfile.lock, Ruby/Rails versions, compatibility, supported maintenance, runtime configuration, and recent check evidence. Distinguish missing control from missing gem. Verify SAST, dependency audits, contract and focused RSpec verification where configured. |
+| Operations | Check redacted correlated logs, latency, queue lag and terminal failures, backup/restore evidence, least-privilege runtime and deployment identities, secrets lifecycle, rollout guardrails and tested recovery. Identify ownership across application and infrastructure. |
+
+For each control, name the evidence type that would close any uncertainty. A public architecture plan without deployment evidence can establish design intent. Runtime enforcement needs environment-specific evidence. Report residual risks and avoid claims that the application is attack-proof. Example defensive acceptance checks: a synthetic tenant sees only its own records, a configured throttle returns the expected status at its threshold, duplicate writes produce one durable operation, and an authorized test job can resume safely after interruption. Reuse project verification and separate never-run checks from observed results.
+
+References: [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/), [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [Rails Security](https://guides.rubyonrails.org/security.html), [OAuth BCP](https://www.rfc-editor.org/rfc/rfc9700.html), [Rails RemoteIp](https://api.rubyonrails.org/classes/ActionDispatch/RemoteIp.html), [Rack::Attack](https://github.com/rack/rack-attack), [Fail2Ban](https://github.com/fail2ban/fail2ban), [Packwerk](https://github.com/Shopify/packwerk).
